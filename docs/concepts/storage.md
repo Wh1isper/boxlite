@@ -42,6 +42,11 @@ configuration references that id. See [Mounting volumes](../guides/volumes.md).
 - Snapshot support
 - Shared base images across Boxes
 
+When BoxLite creates a container rootfs COW child, it writes the QCOW2 header
+without calling `fsync`, so box startup does not wait for a disk flush. The OS
+page cache retains completed writes across an application crash, but a host crash
+or power loss before writeback can lose the new header.
+
 ## File copy conflicts
 
 With `CopyOptions::no_overwrite()`, local copies add new files into existing
@@ -73,3 +78,8 @@ REST copy-out currently extracts with overwrite enabled and does not enforce
 
 BoxLite keeps boxes, images, and its database under `~/.boxlite` by default. The directory's
 layout is in [File formats](../reference/file-formats.md#home-directory).
+
+The SQLite database uses write-ahead logging (WAL) with `synchronous=NORMAL`.
+SQLite syncs at checkpoints rather than on every WAL commit, reducing write
+latency. The database remains consistent and commits survive an application
+crash, but a host crash or power loss can roll back recent commits.
