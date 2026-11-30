@@ -34,6 +34,7 @@ pub use copy::JsCopyOptions;
 pub use domains::{JsDomain, JsDomainHandle, JsDomainList, JsDomainTarget};
 pub use exec::{
     JsExecResult, JsExecStderr, JsExecStdin, JsExecStdout, JsExecution, JsExecutionInfo,
+    JsSyncExecResult,
 };
 pub use executions::JsExecutions;
 pub use images::{
