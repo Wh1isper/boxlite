@@ -51,6 +51,7 @@ import { Box } from '../box/entities/box.entity'
 import { TunnelService } from '../box/services/tunnel.service'
 import { PrepareTunnelDto } from '../box/dto/tunnel.dto'
 import { RunnerProxyAgents } from './runner-proxy-agents'
+import { startRunnerConnectionInstrumentation } from './runner-connection-telemetry'
 import { requestContext, UserContext } from '../common/decorators/user-context.decorator'
 import { Context } from '../common/context/context'
 import { recordBusinessEvent, recordOutcomes } from '../common/utils/business-event.util'
@@ -680,9 +681,11 @@ export class BoxliteProxyController {
       protocol,
       reused_socket: 'unknown',
     }
+    let connection: TimedOperation | undefined
     let upstream: TimedOperation | undefined
     let ttfb: TimedOperation | undefined
     const finishUpstream = (status: 'success' | 'error' | 'timeout', error?: unknown) => {
+      connection?.finish(status, error)
       ttfb?.finish(status, error)
       upstream?.finish(status, error)
     }
@@ -702,6 +705,14 @@ export class BoxliteProxyController {
           timing?.start?.(proxyReq, originalReq, targetUrl)
           upstream = startTimedOperation('box.runner_proxy_upstream', spanAttributes, metricAttributes, proxyContext)
           ttfb = startTimedOperation('box.runner_proxy_ttfb', spanAttributes, metricAttributes, proxyContext)
+          connection = startRunnerConnectionInstrumentation(
+            'box.runner_proxy_connect',
+            proxyReq,
+            protocol,
+            spanAttributes,
+            metricAttributes,
+            upstream.ctx,
+          )
           const recordSocket = () => {
             const reused = proxyReq.reusedSocket === true
             metricAttributes.reused_socket = String(reused)
