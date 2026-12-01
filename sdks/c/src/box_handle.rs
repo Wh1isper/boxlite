@@ -22,7 +22,7 @@ use crate::event_queue::{
     CBoxStopBoxCb, EventQueue, RuntimeEvent, push_event,
 };
 use crate::options::OptionsHandle;
-use crate::runtime::RuntimeHandle;
+use crate::runtime::{RuntimeHandle, RuntimeLiveness};
 use crate::util::c_str_to_string;
 use crate::{CBoxHandle, CBoxliteError, CBoxliteOptions, CBoxliteRuntime};
 
@@ -35,6 +35,7 @@ pub struct BoxHandle {
     #[allow(dead_code)]
     pub box_id: BoxID,
     pub tokio_rt: Arc<TokioRuntime>,
+    pub liveness: Arc<RuntimeLiveness>,
     pub queue: Arc<EventQueue>,
 }
 
@@ -164,6 +165,7 @@ unsafe fn create_box(
         let opts_handle = Box::from_raw(opts);
         let runtime_clone = runtime_ref.runtime.clone();
         let tokio_rt = runtime_ref.tokio_rt.clone();
+        let liveness = runtime_ref.liveness.clone();
         let queue = runtime_ref.queue.clone();
         let user_data_addr = user_data as usize;
         let task_tokio_rt = tokio_rt.clone();
@@ -179,6 +181,7 @@ unsafe fn create_box(
                         handle: Arc::new(handle),
                         box_id,
                         tokio_rt: task_tokio_rt,
+                        liveness,
                         queue: task_queue.clone(),
                     });
                     crate::event_queue::OwnedFfiPtr::new(boxed)
@@ -225,6 +228,7 @@ unsafe fn get_or_create_box(
         let opts_handle = Box::from_raw(opts);
         let runtime_clone = runtime_ref.runtime.clone();
         let tokio_rt = runtime_ref.tokio_rt.clone();
+        let liveness = runtime_ref.liveness.clone();
         let queue = runtime_ref.queue.clone();
         let user_data_addr = user_data as usize;
         let task_tokio_rt = tokio_rt.clone();
@@ -240,6 +244,7 @@ unsafe fn get_or_create_box(
                         handle: Arc::new(handle),
                         box_id,
                         tokio_rt: task_tokio_rt,
+                        liveness,
                         queue: task_queue.clone(),
                     });
                     (crate::event_queue::OwnedFfiPtr::new(boxed), created)
@@ -319,6 +324,7 @@ unsafe fn attach_box(
         let runtime_ref = &*runtime;
         let runtime_clone = runtime_ref.runtime.clone();
         let tokio_rt = runtime_ref.tokio_rt.clone();
+        let liveness = runtime_ref.liveness.clone();
         let queue = runtime_ref.queue.clone();
         let user_data_addr = user_data as usize;
         let task_tokio_rt = tokio_rt.clone();
@@ -332,6 +338,7 @@ unsafe fn attach_box(
                         handle: Arc::new(handle),
                         box_id,
                         tokio_rt: task_tokio_rt,
+                        liveness,
                         queue: task_queue.clone(),
                     });
                     Ok(crate::event_queue::OwnedFfiPtr::new(boxed))
